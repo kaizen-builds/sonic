@@ -107,3 +107,7 @@ Each run stops at 5 minutes and at 8 model calls.
 
 - [@kaizen-builds](https://github.com/kaizen-builds): creator and maintainer
 - Claude Code: wrote code, tests and docs under their direction
+
+## Licence
+
+[MIT](LICENSE)

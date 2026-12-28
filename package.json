@@ -2,6 +2,7 @@
   "name": "sonic",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Follows your README in a clean Sprite, finds the first broken step, proves a fix, opens the PR.",
   "type": "module",
   "engines": { "node": ">=22" },
