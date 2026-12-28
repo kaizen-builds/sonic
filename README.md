@@ -4,6 +4,8 @@ Sonic follows a repo's README on a clean machine, finds the first step that brea
 
 Built for Fly.io Hack-mas on [Sprites](https://sprites.dev).
 
+**Status:** mock mode works today. The live Sprites version is written but has only been tested against a fake API.
+
 ## Why this needs Sprites
 
 A README is only proven on a machine that has never seen the project. That means running a stranger's install scripts, somewhere they can do no harm, more than once.
@@ -49,6 +51,14 @@ Open http://localhost:8080 and press **Follow the README**. This is mock mode: i
 - It checks that the app answers, not that the answer is right.
 - Sections such as Deploy, Test and Docker are skipped. The report lists what was skipped.
 
+## Hack-mas rules
+
+| Rule | Sonic |
+|---|---|
+| Runs on Fly.io Sprites | Designed for a controller Sprite and a runner Sprite. Not deployed yet |
+| Uses at least one connector | GitHub for pull requests, OpenRouter for the model. Not connected yet |
+| Built during Hack-mas | Yes. The code was written from scratch during the event |
+
 ## Tests
 
 ```bash
@@ -58,3 +68,5 @@ npm test
 On Linux, the tests also run the real runner scripts on the bundled demo repo in a temp folder, against a fake Sprites API. No other repo is run.
 
 To go live, see [docs/GO-LIVE.md](docs/GO-LIVE.md).
+
+To change the code, read [CONTRIBUTING.md](CONTRIBUTING.md).
