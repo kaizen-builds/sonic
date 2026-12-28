@@ -17,10 +17,10 @@ function headline(run) {
   const f = run.failures[0];
   if (run.status === 'running') return [run.phase, `${run.repo.owner}/${run.repo.name}`];
   if (run.status === 'error') return ['The run stopped', run.error];
-  if (run.verdict === 'works') return ['Your README works', `All ${run.steps.length} steps passed on a clean machine.`];
+  if (run.verdict === 'works') return ['Yes, it runs', `All ${run.steps.length} steps worked on a clean computer.`];
   const where = f && `Line ${f.line} breaks first: ${f.cmd}`;
-  if (run.verdict === 'fixed') return [`Your README breaks at step ${f.n}. The fix is proven.`, `${where}. The corrected README then passed on a new, clean machine.`];
-  return [`Your README breaks at step ${f.n}`, `${where}. Sonic did not find a fix it could prove.`];
+  if (run.verdict === 'fixed') return [`It breaks at step ${f.n}. Here are steps that work.`, `${where}. Sonic corrected the instructions, then ran them all again on a new computer.`];
+  return [`It breaks at step ${f.n}`, `${where}. Sonic could not find steps that work.`];
 }
 
 function render(run) {
@@ -33,8 +33,8 @@ function render(run) {
   const facts = run.status === 'running'
     ? [['Elapsed', secs(run.elapsedMs)], ['Model calls', `${run.modelCalls} of ${run.maxModelCalls}`]]
     : run.before ? [
-      ['Time to first run, before', run.before.works ? secs(run.before.firstRunMs) : 'never', run.before.works ? 'good' : 'bad'],
-      ...(run.verdict === 'fixed' ? [['After', secs(run.after.firstRunMs), 'good']] : []),
+      ['Following the README', run.before.works ? `runs in ${secs(run.before.firstRunMs)}` : 'never runs', run.before.works ? 'good' : 'bad'],
+      ...(run.verdict === 'fixed' ? [['With the fix', `runs in ${secs(run.after.firstRunMs)}`, 'good']] : []),
       ['Model calls', `${run.modelCalls} of ${run.maxModelCalls}`]] : [];
   $('facts').replaceChildren(...facts.map(([k, v, c]) => { const d = el('div'); d.append(el('dt', '', k), el('dd', c, v)); return d; }));
 
