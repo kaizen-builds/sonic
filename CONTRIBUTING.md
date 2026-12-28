@@ -9,32 +9,33 @@ npm start
 npm test
 ```
 
-`npm start` runs mock mode at http://localhost:8080. The tests that run the real runner scripts need Linux with `git`, `curl` and `base64`. On other systems they are skipped.
+`npm start` runs mock mode at http://localhost:8080. The tests that run the real runner scripts need Linux with `git`, `curl` and `strace`. Without those they are skipped.
 
 ## Rules that must not break
 
 These are the promises Sonic makes. A change that weakens one needs a very good reason and a test.
 
-1. **Code decides pass or fail.** Exit codes and the health check do. The model never does.
-2. **README text is data.** So are logs and every other file from a repo. None of it is ever treated as instructions.
-3. **Runners hold no secrets.** Never send a token, connector address or environment variable to a runner. Stop the run if a runner can use a connector.
-4. **A fix is proven from clean.** It must pass every step in a new runner before anyone can approve it.
-5. **A person approves each pull request.** Approval covers one exact diff, on a repo owned by an account in `GITHUB_OWNERS`. Sonic never merges.
+1. **Code decides the result.** The recording and plain rules in `src/watch.js` do. The model never does.
+2. **Everything from a project is data.** Its README, logs, file names and server names are never treated as instructions.
+3. **Runners hold no real secrets.** Never send a token, connector address or environment variable to a runner. Stop the run if a runner can use a connector.
+4. **No recording, no run.** If the recorder misses its own test, nothing is downloaded. If a recording is incomplete, say so.
+5. **Never say "safe".** Sonic reports what it saw. When it couldn't look, it says that too.
 6. **Limits hold.** 5 minutes and 8 model calls per run, on a free model.
-7. **Mock mode starts no processes** and refuses every repo except the bundled demo. Never run an unknown repo on your own computer.
+7. **Mock mode starts no processes** and refuses every repo except the built-in demo. Never run an unknown repo on your own computer, and never add real malware here.
 
 ## Where things are
 
 | Path | What it does |
 |---|---|
-| `src/engine.js` | The run: checkpoint, try, restore, fix, prove |
-| `src/readme.js` | Finds steps in a README and edits it |
-| `src/fixes.js` | Checks every suggestion from the model |
-| `src/model.js` | Asks OpenRouter for a fix |
-| `src/runners/` | The simulated runner and the Sprites runner |
-| `src/github.js` | Checks approval and opens the pull request |
+| `src/engine.js` | The run: plant, checkpoint, run, get past broken steps, wipe |
+| `src/bait.js` | The fake secrets |
+| `src/watch.js` | Turns a recording into evidence and a result |
+| `src/readme.js` | Finds the steps in a README |
+| `src/fixes.js`, `src/model.js` | Ask OpenRouter for help with a broken step, and check the answer |
+| `src/runners/` | The simulated runner, and the Sprites runner with the recorder |
+| `src/github.js` | Looks up who owns the repo |
 | `src/server.js`, `public/` | The web page and its API |
-| `demo-repo/` | The demo. Its two README mistakes are deliberate, so don't fix them |
+| `demo-coding-test/` | The harmless demo. Its wrong `.env.sample` file name is deliberate |
 
 ## Making a change
 

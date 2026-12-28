@@ -1,11 +1,14 @@
 // Turns README text into steps. This is plain parsing: no model is involved in
-// choosing steps, so the model can't hide a broken one by leaving it out.
+// choosing steps, so the model can't leave one out.
 const SHELL = new Set(['sh', 'bash', 'shell', 'zsh', 'console', 'terminal', 'shell-session', 'shellsession']);
 const LOOKS_LIKE_COMMAND = /^(\$ )?(npm|npx|node|yarn|pnpm|corepack|python3?|pip3?|uv|poetry|flask|uvicorn|gunicorn|git|cd|cp|mkdir|export|source|make|curl)\b/;
 const SKIP_SECTION = /\b(tests?|testing|deploy\w*|contribut\w*|docker|publish\w*|releas\w*|licen[cs]e|uninstall\w*|troubleshoot\w*|lint\w*|benchmarks?)\b/i;
 const SERVE = /^(npm (run )?(start|dev|serve)\b|(yarn|pnpm) (run )?(start|dev|serve)\b|node \S*(server|app|index|main)\S*|(python3? -m )?(flask|uvicorn|gunicorn)\b|python3? \S*(server|app|main)\S*\.py|python3? \S*manage\.py runserver|python3? -m http\.server|uv run (flask|uvicorn)\b)/;
 const LOCAL_URL = /https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0):\d{2,5}(?:\/[^\s)`"'<>*\]]*)?/;
+const INSTALL = /^((npm|yarn|pnpm|bun) (install|i|ci|add)\b|(yarn|bun)$|(python3? -m )?pip3? install\b|uv (sync|pip install)\b|poetry install\b)/;
 const MANAGER = /^(npm|yarn|pnpm|bun) (?:install|i|ci|add)\b|^(yarn|bun)$/;
+
+export const kindOf = (cmd) => SERVE.test(cmd) ? 'serve' : INSTALL.test(cmd) ? 'install' : /^(curl|open|xdg-open)\b.*(localhost|127\.0\.0\.1)/.test(cmd) ? 'visit' : 'run';
 
 export function findUrl(text) {
   const m = LOCAL_URL.exec(text);
@@ -18,7 +21,7 @@ export function parseReadme(text, repo) {
   let section = '', fence = null, manager = null;
 
   const add = (cmd, start, end, prefix) => {
-    const s = { id: steps.length + skipped.length + 1, cmd, start, end, prefix, section, kind: 'run' };
+    const s = { id: steps.length + skipped.length + 1, cmd, start, end, prefix, section };
     if (SKIP_SECTION.test(section)) return skipped.push({ ...s, why: `"${section}" is not part of the first run` });
     const mm = MANAGER.exec(cmd);
     if (mm) {
@@ -26,8 +29,8 @@ export function parseReadme(text, repo) {
       if (manager && manager !== name) return skipped.push({ ...s, why: `alternative to ${manager}` });
       manager = name;
     }
-    if (SERVE.test(cmd)) s.kind = 'serve';
-    if (repo && isCloneOf(cmd, repo)) s.kind = 'clone';
+    s.kind = repo && isCloneOf(cmd, repo) ? 'clone' : kindOf(cmd);
+    if (s.kind === 'visit') return skipped.push({ ...s, why: 'Sonic opens the page itself' });
     steps.push(s);
   };
 
@@ -64,43 +67,14 @@ function isCloneOf(cmd, { owner, name }) {
   return !!m && m[1].toLowerCase() === owner.toLowerCase() && m[2].toLowerCase() === name.toLowerCase();
 }
 
-/** Applies a validated fix to README text. Only the failed step's lines or the local URL change. */
-export function applyFix(text, step, fix) {
-  if (fix.action === 'set_url') {
-    const old = findUrl(text);
-    const from = new URL(old), to = new URL(fix.url);
-    let out = text.split(old).join(fix.url);
-    if (from.origin !== to.origin) out = out.replace(new RegExp(`${from.origin.replace(/[.]/g, '\\.')}(?!\\d)`, 'g'), to.origin);
-    return out;
-  }
-  const lines = text.split('\n');
-  const added = fix.commands.map((c) => step.prefix + c);
-  lines.splice(step.start, fix.action === 'replace' ? step.end - step.start + 1 : 0, ...added);
-  return lines.join('\n');
-}
-
-export function diff(a, b, name = 'README.md') {
-  const A = a.split('\n'), B = b.split('\n');
-  const L = Array.from({ length: A.length + 1 }, () => new Uint16Array(B.length + 1));
-  for (let i = A.length - 1; i >= 0; i--) for (let j = B.length - 1; j >= 0; j--)
-    L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
-  const rows = [];
-  let i = 0, j = 0;
-  while (i < A.length || j < B.length) {
-    if (i < A.length && j < B.length && A[i] === B[j]) { rows.push([' ', A[i], i, j]); i++; j++; }
-    else if (i < A.length && (j >= B.length || L[i + 1][j] >= L[i][j + 1])) { rows.push(['-', A[i], i, j]); i++; }
-    else { rows.push(['+', B[j], i, j]); j++; }
-  }
-  const keep = rows.map((_, k) => rows.slice(Math.max(0, k - 2), k + 3).some((r) => r[0] !== ' '));
-  const out = [`--- a/${name}`, `+++ b/${name}`];
-  for (let k = 0; k < rows.length; k++) {
-    if (!keep[k]) continue;
-    let end = k;
-    while (end < rows.length && keep[end]) end++;
-    const hunk = rows.slice(k, end);
-    out.push(`@@ -${hunk[0][2] + 1},${hunk.filter((r) => r[0] !== '+').length} +${hunk[0][3] + 1},${hunk.filter((r) => r[0] !== '-').length} @@`);
-    out.push(...hunk.map((r) => r[0] + r[1]));
-    k = end;
-  }
-  return out.length > 2 ? out.join('\n') : '';
+/** With no steps in the README, do what most people would try. */
+export function usualSteps(contents) {
+  const cmds = [];
+  try {
+    const scripts = JSON.parse(contents['package.json']).scripts || {};
+    cmds.push('npm install');
+    const start = ['start', 'dev', 'test'].find((k) => scripts[k]);
+    if (start) cmds.push(start === 'dev' ? 'npm run dev' : `npm ${start}`);
+  } catch { if (contents['requirements.txt'] != null) cmds.push('python3 -m venv .venv', '. .venv/bin/activate', 'pip install -r requirements.txt'); }
+  return cmds.map((cmd, i) => ({ id: i + 1, cmd, start: -1, section: '', kind: kindOf(cmd) }));
 }

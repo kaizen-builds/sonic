@@ -6,18 +6,38 @@
 | Uses at least one connector | GitHub in [`src/github.js`](../src/github.js), OpenRouter in [`src/model.js`](../src/model.js) | Written, not connected yet |
 | Built during Hack-mas | The commit history | Yes, written from scratch |
 
-## Every Sprites feature it uses
+Sonic began this week as a README checker. That version is still here under the tag [`readme-checker`](https://github.com/kaizen-builds/sonic/tree/readme-checker).
 
-A README is only proven on a machine that has never seen the project. That means running a stranger's install scripts, more than once, somewhere they can do no harm.
+## Why it needs Sprites
+
+To find out what a stranger's code does, you have to run it somewhere it can do no harm.
 
 | Sprites feature | What Sonic does with it | Where |
 |---|---|---|
-| Separate, hardware-isolated machine | Repo code runs in a runner Sprite, never beside the agent | [`sprites.js`](../src/runners/sprites.js) `create` |
-| Checkpoint and restore | One checkpoint before every step. A failed command or bad fix is undone before the next try | [`engine.js`](../src/engine.js) `execute` |
-| New Sprites on demand | The proof runs on a second runner | [`engine.js`](../src/engine.js) `open` |
-| Connectors | The controller opens the pull request without holding a GitHub token | [`github.js`](../src/github.js) `githubConnector` |
-| Connector access rules | Runners can use no connector. Sonic checks that before it clones, and stops if it is wrong | [`sprites.js`](../src/runners/sprites.js) `checkIsolation` |
-| Egress policy | Runners can reach package registries and GitHub, and nothing else on the internet | [`sprites.js`](../src/runners/sprites.js) `EGRESS` |
+| Separate, hardware-isolated machine | The project runs in a runner Sprite, never beside the agent | [`sprites.js`](../src/runners/sprites.js) `create` |
+| Egress policy | Runners reach package registries and GitHub only. The rules are enforced outside the Sprite, so the project can't loosen them | [`sprites.js`](../src/runners/sprites.js) `EGRESS` |
+| Commands as root or as a user | The recorder runs as root and the project as an ordinary user, so it can't stop its own recording | [`sprites.js`](../src/runners/sprites.js) `record` |
+| Checkpoint and restore | One checkpoint before every step. A broken step is undone before the next try | [`engine.js`](../src/engine.js) `execute` |
+| Connectors | The controller looks up who owns the repo without holding a GitHub token | [`github.js`](../src/github.js) `githubBackground` |
+| Connector access rules | Runners can use no connector. Sonic checks that first, and stops if it is wrong | [`sprites.js`](../src/runners/sprites.js) `checkIsolation` |
+
+## How it works
+
+1. The controller Sprite creates a runner Sprite, installs the recorder (`strace`), then locks the network.
+2. It plants six fake secrets, new for every run, and opens one itself. If the recorder misses that, the run stops before anything is downloaded.
+3. It downloads the project and reads the commands from the README with a plain parser. With no README steps, it tries the usual ones.
+4. It takes a checkpoint, then runs each step under the recorder.
+5. If a step fails, it restores the checkpoint and asks a free OpenRouter model for up to three commands. They must pass an allowlist.
+6. Plain code turns the recording into a result. It stops as soon as something is caught, then deletes the runner.
+
+| Result | When |
+|---|---|
+| Don't run this | The project opened a fake wallet, recovery phrase, browser password file or SSH key |
+| Be careful | It contacted an unexpected server, opened the fake AWS keys, changed a startup file, or runs code when the folder is opened in VS Code |
+| Couldn't test all of it | A step never worked, or the recording was incomplete |
+| Nothing suspicious seen | None of the above. Sonic never says "safe" |
+
+The model only helps get past broken steps. It never sees or decides the result.
 
 ## What is tested
 
@@ -25,31 +45,19 @@ A README is only proven on a machine that has never seen the project. That means
 
 | Claim | Test |
 |---|---|
-| Both demo mistakes are found and the fix is proven in a second runner | [`engine.test.js`](../test/engine.test.js) |
-| The real runner scripts reach the same result on the demo, against a fake Sprites API | [`sprites.test.js`](../test/sprites.test.js) |
-| A model that claims success changes nothing | [`engine.test.js`](../test/engine.test.js) |
-| A fix can't pass by not starting the app | [`engine.test.js`](../test/engine.test.js) |
-| A runner that can use a connector is deleted before any clone | [`sprites.test.js`](../test/sprites.test.js) |
+| The real recorder catches the demo, and the simulator shows exactly what it recorded | [`sprites.test.js`](../test/sprites.test.js) |
+| An honest version of the same project is not accused | [`sprites.test.js`](../test/sprites.test.js) |
+| Moving a secrets folder, using a link or hiding in a background process doesn't help | [`sprites.test.js`](../test/sprites.test.js) |
+| A runner that can use a connector is deleted before anything is downloaded | [`sprites.test.js`](../test/sprites.test.js) |
 | The controller's token is never sent into a runner | [`sprites.test.js`](../test/sprites.test.js) |
-| Unsafe commands from the model are refused | [`unit.test.js`](../test/unit.test.js) |
-| No pull request without a matching approval, on someone else's repo, or if the README has changed | [`unit.test.js`](../test/unit.test.js) |
-
-## How it works
-
-1. The controller Sprite creates a runner Sprite, limits its network and checks that it can use no connector.
-2. A plain parser reads the commands from the README's shell blocks.
-3. Sonic takes a checkpoint before each step. A step passes on exit code 0. The step that starts the app passes only when the README's own URL answers.
-4. After a failure it restores the checkpoint and asks a free OpenRouter model for one edit. The edit must pass an allowlist, then pass the step.
-5. It deletes the runner, creates a new one, and follows the corrected README from the top.
-6. If every step passes, you see the report and the diff. If you approve, the GitHub connector opens the pull request.
-
-Each run stops at 5 minutes and at 8 model calls.
+| The model has no say in the result, and its unsafe commands are refused | [`engine.test.js`](../test/engine.test.js), [`unit.test.js`](../test/unit.test.js) |
+| Evidence is kept if a run ends early | [`engine.test.js`](../test/engine.test.js) |
 
 ## Known limits
 
-- Public GitHub repos in Node or Python, up to 50 MB, 2,000 files and a 64 KB README.
-- Sonic changes only the README, never code.
-- It checks that the app answers, not that the answer is right.
-- If the README gives no local URL, Sonic can only check that the app stays up for 8 seconds.
-- Sections such as Deploy, Test and Docker are skipped. The report lists what was skipped.
-- An allowed host can still receive data. The defence is that a runner has nothing secret to send.
+- Malware can wait longer than the run, need a click, or notice it is being watched.
+- Many of these projects first download the harmful part. Sonic blocks that download, so it reports the server it tried to reach, not what would have come next.
+- Runs happen on Linux. Code that only acts on Windows or a Mac may do nothing.
+- Some honest projects contact other servers. That gives "be careful", not an accusation.
+- A runner can still reach package registries and GitHub, so data could leave that way. The defence is that a runner has nothing real to send.
+- Public GitHub repos in Node or Python, up to 50 MB and 2,000 files. Runs stop at 5 minutes and 8 model calls.

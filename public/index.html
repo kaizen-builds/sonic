@@ -14,33 +14,38 @@
 </header>
 <main>
   <form id="form">
-    <label for="repo">Will this project actually run?</label>
+    <label for="repo">Got a coding test from a stranger?</label>
     <div class="ask">
-      <input id="repo" name="repo" type="url" required autocomplete="off" spellcheck="false" placeholder="https://github.com/you/repo">
-      <button id="go">Try it for me</button>
+      <input id="repo" name="repo" type="url" required autocomplete="off" spellcheck="false" placeholder="https://github.com/company/coding-test">
+      <button id="go">Run it first</button>
     </div>
-    <p id="hint" class="quiet">Paste a GitHub link. Sonic follows the instructions on a clean computer, so you don't have to. Small public Node or Python projects, up to 5 minutes.</p>
+    <p id="hint" class="quiet">Paste the GitHub link. Sonic runs it on a throwaway computer full of fake passwords and wallets, and shows you what it goes for. Up to 5 minutes.</p>
     <p id="error" class="error" role="alert" hidden></p>
   </form>
 
   <section id="run" hidden>
-    <div id="result" class="result">
-      <div><h2 id="headline" aria-live="polite"></h2><p id="sub" class="quiet"></p></div>
-      <dl id="facts"></dl>
+    <div class="result">
+      <h2 id="headline" aria-live="polite"></h2>
+      <p id="sub"></p>
+      <ul id="why"></ul>
     </div>
     <div class="work">
-      <section aria-labelledby="readme-h"><h3 id="readme-h">README.md</h3><ol id="readme" class="readme"></ol></section>
+      <section aria-labelledby="bait-h">
+        <h3 id="bait-h">Fake secrets Sonic planted</h3>
+        <ul id="bait" class="rows"></ul>
+        <h3>Where it tried to connect</h3>
+        <ul id="contacts" class="rows"></ul>
+        <h3>What it changed outside its own folder</h3>
+        <ul id="changes" class="rows"></ul>
+      </section>
       <section aria-labelledby="log-h">
-        <h3 id="log-h">What happened</h3>
+        <h3 id="log-h">What Sonic ran</h3>
         <div id="attempts"></div>
+        <h3>Good to know</h3>
+        <ul id="notes" class="plain"></ul>
         <details><summary>Timeline</summary><ol id="timeline" class="timeline"></ol></details>
       </section>
     </div>
-    <section id="fix" class="fix" hidden>
-      <h3>What to change</h3>
-      <pre id="diff" class="diff" tabindex="0"></pre>
-      <div class="approve"><p id="pr-note"></p><button id="approve">Approve and open pull request</button></div>
-    </section>
   </section>
 </main>
 <script src="/app.js" type="module"></script>

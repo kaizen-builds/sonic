@@ -4,7 +4,7 @@ Nothing here has been done yet. Each step creates something or can cost money.
 
 ## 1. Demo repo
 
-Push the contents of `demo-repo/` to a new public repo named `snack-api` on your account. Its two README mistakes are deliberate: the wrong `.env` file name and the wrong port.
+Push the contents of `demo-coding-test/` to a new public repo named `coding-test` on your account. Its wrong `.env.sample` file name is deliberate.
 
 ## 2. Controller Sprite
 
@@ -15,7 +15,7 @@ Push the contents of `demo-repo/` to a new public repo named `snack-api` on your
 
 Add these in the dashboard under **Connectors**. Give both the access rule **Sprite Labels: `sonic-controller`**. Never use "Allow all sprites": Sonic refuses to run if a runner can use a connector.
 
-- **GitHub.** Through the API, also set `"allowed_endpoints": ["/repos/YOUR_NAME/*"]`.
+- **GitHub.** Through the API, also set `"allowed_endpoints": ["/repos/*", "/users/*"]`.
 - **OpenRouter**, with your own key. The managed connector bills your Sprites plan.
 
 ## 4. A narrow token
@@ -30,7 +30,7 @@ curl -sS -X POST "https://api.sprites.dev/v1/tokens" \
     "sprites": {"*": ["read","create","exec","checkpoint","restore","update","destroy"]}}'
 ```
 
-`max_sprites` counts every runner ever created, so 60 allows about 30 runs that need a fix.
+`max_sprites` counts every runner ever created, so 60 allows 60 runs.
 
 ## 5. Settings
 
@@ -41,7 +41,6 @@ SONIC_MODE=live
 HOST=0.0.0.0
 PORT=8080
 SPRITES_TOKEN=fm2_...
-GITHUB_OWNERS=YOUR_NAME
 GITHUB_GATEWAY=http://sprite.internal/v1/gateway/github/CONNECTION_ID
 OPENROUTER_CHAT_URL=(from the connector page, ending in /chat/completions)
 ```
@@ -52,18 +51,19 @@ Register the service:
 sprite-env service register http --port 8080 --protocol http -- node --env-file=/home/sprite/sonic/.env /home/sprite/sonic/src/server.js
 ```
 
-Keep the Sprite's URL private. Anyone who can open it can start runs and approve pull requests.
+Keep the Sprite's URL private. Anyone who can open it can start runs.
 
 ## Check on the first live run
 
 These come from the docs and have only been tested against a fake API:
 
 - Creating, checkpointing and restoring a runner, and how long each takes within the 5 minutes.
+- Whether `strace` installs and works inside a runner. If it doesn't, Sonic stops before downloading anything.
+- Whether Node and Python are on the path for the ordinary user `alex` in a new runner.
 - Whether a runner's connector list is empty, or the gateway is unreachable. Both pass.
-- Whether the app keeps running after the command that started it returns.
+- Whether an install of an honest project shows only package registries under "Where it tried to connect".
 - The exact OpenRouter gateway path, and whether the free model returns usable JSON.
-- Whether Node and Python are on the path in a new runner.
 
 ## Cost
 
-At list price, a runner using all of its 2 CPUs and 4 GB for 5 minutes costs about $0.014. The Free plan allows 3 Sprites in total. Sonic needs 2 at a time.
+At list price, a runner using all of its 2 CPUs and 4 GB for 5 minutes costs about $0.014. The Free plan allows 3 Sprites in total. Sonic needs 2 at a time: the controller and one runner.
