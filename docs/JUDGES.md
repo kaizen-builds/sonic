@@ -6,7 +6,7 @@
 | Uses at least one connector | GitHub in [`src/github.js`](../src/github.js), OpenRouter in [`src/model.js`](../src/model.js) | Written, not connected yet |
 | Built during Hack-mas | The commit history | Yes, written from scratch |
 
-Sonic began this week as a README checker. That version is still here under the tag [`readme-checker`](https://github.com/kaizen-builds/sonic/tree/readme-checker).
+Sonic began this week as a README checker. That version is [still in the history](https://github.com/kaizen-builds/sonic/tree/2b253ea191a97e9b360a34ec253f46b916bde1a9).
 
 ## Why it needs Sprites
 
