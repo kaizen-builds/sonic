@@ -44,8 +44,12 @@ export function readDns(b) {
 }
 const normal6 = (ip) => { try { return new URL(`http://[${ip}]/`).hostname.slice(1, -1); } catch { return ip; } };
 
-/** `text` holds lines like "t.PID:TIME syscall(...) = result", in any order. */
-export function readTrace(text, home, step = '') {
+/**
+ * `text` holds lines like "t.PID:TIME syscall(...) = result", in any order.
+ * `search` is the machine's own search domains: a failed lookup is retried with each one added.
+ */
+export function readTrace(text, home, step = '', search = []) {
+  const plain = (name) => { const s = search.find((x) => name.endsWith(`.${x}`)); return s ? name.slice(0, -s.length - 1) : name; };
   const lines = [];
   for (const l of text.split('\n')) {
     const m = /^(?:\.\/)?t\.(\d+):(\d+\.\d+) (.*)$/.exec(l);
@@ -101,7 +105,8 @@ export function readTrace(text, home, step = '') {
         const d = readDns(unescape(m[1]));
         if (!d) continue;
         d.ips.forEach((ip) => known.add(ip));
-        if (!hosts.has(d.name)) hosts.set(d.name, { host: d.name, by: by(l), usual: USUAL.has(d.name) });
+        const host = plain(d.name);
+        if (!hosts.has(host)) hosts.set(host, { host, by: by(l), usual: USUAL.has(host) });
       }
     } else if (s.startsWith('connect(')) {
       const port = Number(/sin6?_port=htons\((\d+)\)/.exec(s)?.[1]);

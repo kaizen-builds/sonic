@@ -190,14 +190,15 @@ rc=$(grep -ohE 'exited with [0-9]+' trace/t.$top 2>/dev/null | tail -1 | cut -d'
 cd trace; export LC_ALL=C
 { grep -rHE '${always}' .; grep -rHE 'O_WRONLY|O_RDWR|creat\\(' . | grep -vE '<${re(home)}/(projects/|\\.npm/|\\.cache/|\\.local/state/shell/)[^>]*>$' | grep -F '<${home}/'; } | gzip -9 > ../seen.gz
 cut=0; if [ $(stat -c %s ../seen.gz) -gt 130000 ]; then cut=1; grep -rHE '${BAIT.map((b) => re(b.path)).join('|')}|connect\\(.*AF_INET|:53\\]>' . | head -c 3000000 | gzip -9 | head -c 130000 > ../seen.gz; fi
-echo "${mark} $state $answered \${rc:-none} $cut $(ls | wc -l) $(tail -c 40000 ../log | base64 -w0) $(base64 -w0 ../seen.gz)"`, max * 1000 + 14_000);
+echo "${mark} $state $answered \${rc:-none} $cut $(ls | wc -l) $(awk '$1=="search"||$1=="domain"{$1=""; print}' /etc/resolv.conf | tr '[:upper:]' '[:lower:]' | base64 -w0)- $(tail -c 40000 ../log | base64 -w0) $(base64 -w0 ../seen.gz)"`, max * 1000 + 14_000);
     const f = r.stdout.trimEnd().split('\n').at(-1).split(' ');
-    if (f[0] !== mark || f.length < 7 || f[5] === '0') throw new Error(`The recorder stopped working: ${r.log.slice(-300)}`);
+    if (f[0] !== mark || f.length < 8 || f[5] === '0') throw new Error(`The recorder stopped working: ${r.log.slice(-300)}`);
     const [, state, answered, rc, cut] = f;
     const log = Buffer.from(f.at(-2), 'base64').toString('utf8').trimEnd();
+    const search = Buffer.from(f[6].slice(0, -1), 'base64').toString('utf8').split(/\s+/).map((x) => x.replace(/^\.|\.$/g, '')).filter(Boolean);
     let text = '', partial = cut === '1';
     try { text = gunzipSync(Buffer.from(f.at(-1), 'base64'), { maxOutputLength: 64_000_000, finishFlush: 2 }).toString('latin1'); } catch { partial = true; }
-    const out = { log, cut: partial, seen: readTrace(text, home, cmd) };
+    const out = { log, cut: partial, seen: readTrace(text, home, cmd, search) };
     if (state === 'up' || (serve && state === 'timeout')) return { ...out, exitCode: 0, health: answered === '1' ? `${url} answered` : 'It kept running, but no page answered' };
     if (state === 'timeout') return { ...out, exitCode: 124, reason: 'timeout' };
     return { ...out, exitCode: rc === 'none' ? 1 : Number(rc) };

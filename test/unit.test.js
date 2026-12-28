@@ -57,6 +57,12 @@ test('reads a recording: who opened what, name lookups and raw addresses', () =>
   assert.deepEqual(seen.changes, [{ path: '.profile', by: 'npm start', startup: true }]);
 });
 
+test('the machine\'s own search domains are not reported, but lookalikes are', () => {
+  const ask = (n, name) => `./t.1:${n}.0 sendto(5<UDP:[10.0.0.1:1->10.0.0.2:53]>, "\\1\\1\\1\\0\\0\\1\\0\\0\\0\\0\\0\\0${name.split('.').map((x) => `\\${x.length.toString(8).padStart(3, '0')}${x}`).join('')}\\0\\0\\1\\0\\1", 31, 0, NULL, 0) = 31`;
+  const seen = readTrace(['evil.example', 'evil.example.corp.internal', 'github.com', 'github.com.evil.com'].map((h, i) => ask(i + 1, h)).join('\n'), H, 'x', ['corp.internal']);
+  assert.deepEqual(seen.contacts.map((c) => [c.host, c.usual]), [['evil.example', false], ['github.com', true], ['github.com.evil.com', false]]);
+});
+
 test('the result never says safe, and says so when it could not look', () => {
   const none = { reads: [], contacts: [], changes: [] }, ran = [{ ok: true, kind: 'install' }, { ok: true, kind: 'serve' }];
   const v = (evidence, results = ran, notes = []) => judge({ evidence: { ...none, ...evidence }, results, notes }).verdict;
