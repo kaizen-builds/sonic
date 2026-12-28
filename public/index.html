@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonic</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>Sonic</h1>
+  <p id="mode" class="mode"></p>
+</header>
+<main>
+  <form id="form">
+    <label for="repo">Does your README still work?</label>
+    <div class="ask">
+      <input id="repo" name="repo" type="url" required autocomplete="off" spellcheck="false" placeholder="https://github.com/you/repo">
+      <button id="go">Follow the README</button>
+    </div>
+    <p id="hint" class="quiet">Small public Node or Python repos. Each run takes up to 5 minutes.</p>
+    <p id="error" class="error" role="alert" hidden></p>
+  </form>
+
+  <section id="run" hidden>
+    <div id="result" class="result">
+      <div><h2 id="headline" aria-live="polite"></h2><p id="sub" class="quiet"></p></div>
+      <dl id="facts"></dl>
+    </div>
+    <div class="work">
+      <section aria-labelledby="readme-h"><h3 id="readme-h">README.md</h3><ol id="readme" class="readme"></ol></section>
+      <section aria-labelledby="log-h">
+        <h3 id="log-h">What happened</h3>
+        <div id="attempts"></div>
+        <details><summary>Timeline</summary><ol id="timeline" class="timeline"></ol></details>
+      </section>
+    </div>
+    <section id="fix" class="fix" hidden>
+      <h3>Proposed change</h3>
+      <pre id="diff" class="diff" tabindex="0"></pre>
+      <div class="approve"><p id="pr-note"></p><button id="approve">Approve and open pull request</button></div>
+    </section>
+  </section>
+</main>
+<script src="/app.js" type="module"></script>
+</body>
+</html>
